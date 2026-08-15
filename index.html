@@ -91,7 +91,23 @@
             border: 1px solid rgba(0,0,0,0.03);
         }
         .product-card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
-        .product-img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 12px; background-color: var(--light-gray); }
+        .product-img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 12px; background-color: var(--light-gray); cursor: zoom-in; transition: transform 0.15s ease; }
+        .product-img:hover { transform: scale(1.03); }
+
+        .image-modal {
+            display: none; position: fixed; z-index: 2000; inset: 0;
+            background: rgba(0,0,0,0.85); align-items: center; justify-content: center;
+            padding: 20px; cursor: zoom-out;
+        }
+        .image-modal.active { display: flex; }
+        .image-modal img {
+            max-width: 90vw; max-height: 90vh; border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        .image-modal-close {
+            position: absolute; top: 20px; right: 30px; color: #fff;
+            font-size: 2.2rem; font-weight: bold; cursor: pointer; line-height: 1;
+        }
         .product-card h3 { font-size: 1.05rem; font-weight: 600; color: var(--primary); margin-bottom: 6px; }
         .product-card p { font-size: 0.85rem; color: var(--gray); margin-bottom: 15px; flex-grow: 1; line-height: 1.4; }
 
@@ -240,7 +256,7 @@
             <div class="products-grid">
                 
                 <div class="product-card" data-category="tradicional">
-                    <img src="imagens/tradicional.jpg" alt="Brownie Tradicional" class="product-img">
+                    <img src="imagens/tradicional.jpg" alt="Brownie Tradicional" class="product-img" onclick="openImageModal(this.src, this.alt)">
                     <div>
                         <h3>Brownie Tradicional</h3>
                         <p>Massa molhadinha com puro chocolate meio amargo e casquinha crocante.</p>
@@ -252,7 +268,7 @@
                 </div>
 
                 <div class="product-card" data-category="especial">
-                    <img src="imagens/nozes.jpg" alt="Brownie com Nozes" class="product-img">
+                    <img src="imagens/nozes.jpg" alt="Brownie com Nozes" class="product-img" onclick="openImageModal(this.src, this.alt)">
                     <div>
                         <h3>Brownie com Nozes</h3>
                         <p>Receita artesanal enriquecida com nozes crocantes selecionadas.</p>
@@ -264,7 +280,7 @@
                 </div>
 
                 <div class="product-card" data-category="especial">
-                    <img src="imagens/nutella.jpg" alt="Brownie com Nutella" class="product-img">
+                    <img src="imagens/nutella.jpg" alt="Brownie com Nutella" class="product-img" onclick="openImageModal(this.src, this.alt)">
                     <div>
                         <h3>Brownie com Nutella</h3>
                         <p>Com generosa camada e recheio de Nutella® original.</p>
@@ -276,7 +292,7 @@
                 </div>
 
                 <div class="product-card" data-category="especial">
-                    <img src="imagens/caramelo-salgado.jpg" alt="Caramelo Salgado" class="product-img">
+                    <img src="imagens/caramelo-salgado.jpg" alt="Caramelo Salgado" class="product-img" onclick="openImageModal(this.src, this.alt)">
                     <div>
                         <h3>Caramelo Salgado</h3>
                         <p>Combinação do doce do caramelo artesanal com toque de flor de sal.</p>
@@ -288,7 +304,7 @@
                 </div>
 
                 <div class="product-card" data-category="combo" style="border: 2px solid var(--accent);">
-                    <img src="imagens/combo.jpg" alt="Combo Duplo" class="product-img">
+                    <img src="imagens/combo.jpg" alt="Combo Duplo" class="product-img" onclick="openImageModal(this.src, this.alt)">
                     <div>
                         <h3>🔥 Combo Duplo</h3>
                         <p>Escolha 2 brownies abaixo para garantir seu desconto especial!</p>
@@ -690,6 +706,25 @@
 
         // Inicializa o estado de pagamento correto ao carregar a página
         handlePaymentSelection();
+    </script>
+    <!-- MODAL DE IMAGEM AMPLIADA -->
+    <div id="imageModal" class="image-modal" onclick="closeImageModal()">
+        <span class="image-modal-close" onclick="closeImageModal()">&times;</span>
+        <img id="imageModalImg" src="" alt="">
+    </div>
+
+    <script>
+        function openImageModal(src, alt) {
+            document.getElementById('imageModalImg').src = src;
+            document.getElementById('imageModalImg').alt = alt;
+            document.getElementById('imageModal').classList.add('active');
+        }
+        function closeImageModal() {
+            document.getElementById('imageModal').classList.remove('active');
+        }
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeImageModal();
+        });
     </script>
 </body>
 </html>
