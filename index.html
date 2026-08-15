@@ -1,12 +1,3 @@
-Entendido! Quando usamos o **Card Payment Brick** do Mercado Pago, ele precisa que a div onde o formulário será desenhado esteja totalmente visível **antes** de chamar a função que renderiza os campos. Caso contrário, a SDK não consegue calcular a altura do container e os campos de cartão somem.
-
-Abaixo está o código atualizado e corrigido. Agora, ao selecionar a opção **"Cartão de Crédito Online (Mercado Pago)"**, a div é exibida primeiro e os campos de Cartão de Crédito (Número, Validade, CVV, Titular e Parcelas) são carregados de forma visível e imediata.
-
----
-
-### Código HTML/JS Atualizado e Corrigido:
-
-```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -17,8 +8,6 @@ Abaixo está o código atualizado e corrigido. Agora, ao selecionar a opção **
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- SheetJS para Exportação para Excel -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <!-- SDK do Mercado Pago -->
     <script src="https://sdk.mercadopago.com/js/v2"></script>
     
@@ -186,13 +175,6 @@ Abaixo está o código atualizado e corrigido. Agora, ao selecionar a opção **
         .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
         .admin-actions { display: flex; gap: 10px; }
 
-        .btn-excel {
-            background-color: #107c41; color: white; border: none; padding: 8px 14px;
-            border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
-            display: flex; align-items: center; gap: 6px; transition: background 0.2s;
-        }
-        .btn-excel:hover { background-color: #0b592e; }
-
         .btn-clear {
             background: transparent; color: var(--danger); border: 1px solid var(--danger);
             padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.2s;
@@ -236,7 +218,6 @@ Abaixo está o código atualizado e corrigido. Agora, ao selecionar a opção **
         <div class="admin-header">
             <h2 class="section-title" style="margin-bottom: 0; flex-grow: 0;">📦 Pedidos Em Andamento</h2>
             <div class="admin-actions">
-                <button class="btn-excel" onclick="exportToExcel()">📊 Baixar Excel (.xlsx)</button>
                 <button class="btn-clear" onclick="clearOrders()">Limpar Histórico</button>
             </div>
         </div>
@@ -259,7 +240,7 @@ Abaixo está o código atualizado e corrigido. Agora, ao selecionar a opção **
             <div class="products-grid">
                 
                 <div class="product-card" data-category="tradicional">
-                    <img src="https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=600&q=80" alt="Brownie Tradicional" class="product-img">
+                    <img src="imagens/tradicional.jpg" alt="Brownie Tradicional" class="product-img">
                     <div>
                         <h3>Brownie Tradicional</h3>
                         <p>Massa molhadinha com puro chocolate meio amargo e casquinha crocante.</p>
@@ -271,7 +252,7 @@ Abaixo está o código atualizado e corrigido. Agora, ao selecionar a opção **
                 </div>
 
                 <div class="product-card" data-category="especial">
-                    <img src="https://images.unsplash.com/photo-1515037893149-de7f840978e2?auto=format&fit=crop&w=600&q=80" alt="Brownie com Nozes" class="product-img">
+                    <img src="imagens/nozes.jpg" alt="Brownie com Nozes" class="product-img">
                     <div>
                         <h3>Brownie com Nozes</h3>
                         <p>Receita artesanal enriquecida com nozes crocantes selecionadas.</p>
@@ -283,7 +264,7 @@ Abaixo está o código atualizado e corrigido. Agora, ao selecionar a opção **
                 </div>
 
                 <div class="product-card" data-category="especial">
-                    <img src="https://images.unsplash.com/photo-1589293119873-1081e741a690?auto=format&fit=crop&w=600&q=80" alt="Brownie com Nutella" class="product-img">
+                    <img src="imagens/nutella.jpg" alt="Brownie com Nutella" class="product-img">
                     <div>
                         <h3>Brownie com Nutella</h3>
                         <p>Com generosa camada e recheio de Nutella® original.</p>
@@ -295,7 +276,7 @@ Abaixo está o código atualizado e corrigido. Agora, ao selecionar a opção **
                 </div>
 
                 <div class="product-card" data-category="especial">
-                    <img src="https://images.unsplash.com/photo-1624353365286-3f8d62daad51?auto=format&fit=crop&w=600&q=80" alt="Caramelo Salgado" class="product-img">
+                    <img src="imagens/caramelo-salgado.jpg" alt="Caramelo Salgado" class="product-img">
                     <div>
                         <h3>Caramelo Salgado</h3>
                         <p>Combinação do doce do caramelo artesanal com toque de flor de sal.</p>
@@ -307,7 +288,7 @@ Abaixo está o código atualizado e corrigido. Agora, ao selecionar a opção **
                 </div>
 
                 <div class="product-card" data-category="combo" style="border: 2px solid var(--accent);">
-                    <img src="https://images.unsplash.com/photo-1564355808539-22fda35bed7e?auto=format&fit=crop&w=600&q=80" alt="Combo Duplo" class="product-img">
+                    <img src="imagens/combo.jpg" alt="Combo Duplo" class="product-img">
                     <div>
                         <h3>🔥 Combo Duplo</h3>
                         <p>Escolha 2 brownies abaixo para garantir seu desconto especial!</p>
@@ -707,44 +688,8 @@ Abaixo está o código atualizado e corrigido. Agora, ao selecionar a opção **
             }
         }
 
-        function exportToExcel() {
-            if (orders.length === 0) {
-                alert("Nenhum pedido encontrado para exportar.");
-                return;
-            }
-
-            const excelData = orders.map(o => ({
-                "ID Pedido": `#${o.id.toString().slice(-4)}`,
-                "Data/Hora": o.date || "N/I",
-                "Cliente": o.client,
-                "Telefone": o.phone,
-                "Tipo Entrega": o.delivery,
-                "Endereço": o.address || 'N/A',
-                "Forma Pagamento": o.payment,
-                "Itens": o.items.map(i => `${i.qty}x ${i.title}`).join('; '),
-                "Observações": o.notes || '',
-                "Total (R$)": o.total,
-                "Status": o.status
-            }));
-
-            const worksheet = XLSX.utils.json_to_sheet(excelData);
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, worksheet, "Pedidos");
-
-            worksheet['!cols'] = [
-                { wch: 10 }, { wch: 18 }, { wch: 20 }, { wch: 15 },
-                { wch: 25 }, { wch: 30 }, { wch: 18 }, { wch: 35 },
-                { wch: 25 }, { wch: 12 }, { wch: 12 }
-            ];
-
-            const dateStr = new Date().toISOString().slice(0,10);
-            XLSX.writeFile(workbook, `relatorio_pedidos_brownie_${dateStr}.xlsx`);
-        }
-
         // Inicializa o estado de pagamento correto ao carregar a página
         handlePaymentSelection();
     </script>
 </body>
 </html>
-
-```
