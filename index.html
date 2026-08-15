@@ -1,0 +1,750 @@
+Entendido! Quando usamos o **Card Payment Brick** do Mercado Pago, ele precisa que a div onde o formulário será desenhado esteja totalmente visível **antes** de chamar a função que renderiza os campos. Caso contrário, a SDK não consegue calcular a altura do container e os campos de cartão somem.
+
+Abaixo está o código atualizado e corrigido. Agora, ao selecionar a opção **"Cartão de Crédito Online (Mercado Pago)"**, a div é exibida primeiro e os campos de Cartão de Crédito (Número, Validade, CVV, Titular e Parcelas) são carregados de forma visível e imediata.
+
+---
+
+### Código HTML/JS Atualizado e Corrigido:
+
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brownie Gourmet - Pedidos Online</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- SheetJS para Exportação para Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- SDK do Mercado Pago -->
+    <script src="https://sdk.mercadopago.com/js/v2"></script>
+    
+    <style>
+        :root {
+            --primary: #3d2314;
+            --primary-light: #5a3723;
+            --accent: #d97724;
+            --accent-hover: #b86018;
+            --bg: #faf7f2;
+            --card-bg: #ffffff;
+            --text: #2d1e18;
+            --gray: #7d6c62;
+            --light-gray: #eee2d8;
+            --success: #2e7d32;
+            --danger: #c62828;
+            --radius: 12px;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding-bottom: 60px; line-height: 1.5; }
+
+        /* HEADER */
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light)); 
+            color: white; padding: 25px 20px; text-align: center;
+            border-bottom: 4px solid var(--accent); position: relative;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+        }
+        header h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.5px; }
+        header p { color: #f3d2b8; font-size: 0.95rem; font-style: italic; margin-top: 4px; }
+
+        .btn-admin {
+            position: absolute; right: 20px; top: 20px; 
+            background-color: rgba(255, 255, 255, 0.15);
+            color: white; border: 1px solid rgba(255, 255, 255, 0.3); 
+            padding: 8px 16px; border-radius: 20px; cursor: pointer; 
+            font-weight: 600; font-size: 0.85rem; transition: all 0.2s ease;
+            backdrop-filter: blur(5px);
+        }
+        .btn-admin:hover { background-color: var(--accent); border-color: var(--accent); }
+
+        .banner-promo { 
+            background: linear-gradient(90deg, #d97724, #f59e0b); 
+            color: white; text-align: center; padding: 10px 15px; 
+            font-weight: 600; font-size: 0.9rem; 
+            box-shadow: inset 0 -2px 5px rgba(0,0,0,0.1);
+        }
+
+        /* LAYOUT */
+        .container { 
+            max-width: 1100px; margin: 30px auto; padding: 0 20px; 
+            display: grid; grid-template-columns: 1fr; gap: 30px; 
+        }
+        @media(min-width: 850px) { .container { grid-template-columns: 1.8fr 1.2fr; } }
+
+        .section-title { 
+            font-size: 1.3rem; font-weight: 700; color: var(--primary); 
+            margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;
+        }
+        .section-title::after {
+            content: ''; flex-grow: 1; height: 2px; background: var(--light-gray); margin-left: 15px;
+        }
+
+        /* CATEGORIAS & FILTROS */
+        .filter-tags { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; }
+        .tag-btn {
+            background: var(--card-bg); border: 1px solid var(--light-gray); padding: 6px 16px;
+            border-radius: 20px; font-size: 0.85rem; font-weight: 500; color: var(--gray);
+            cursor: pointer; white-space: nowrap; transition: all 0.2s;
+        }
+        .tag-btn.active, .tag-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* CARDÁPIO & IMAGENS */
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; }
+        .product-card { 
+            background-color: var(--card-bg); border-radius: var(--radius); padding: 16px; 
+            display: flex; flex-direction: column; justify-content: space-between; 
+            box-shadow: var(--shadow); transition: transform 0.25s ease, box-shadow 0.25s ease;
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+        .product-card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+        .product-img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 12px; background-color: var(--light-gray); }
+        .product-card h3 { font-size: 1.05rem; font-weight: 600; color: var(--primary); margin-bottom: 6px; }
+        .product-card p { font-size: 0.85rem; color: var(--gray); margin-bottom: 15px; flex-grow: 1; line-height: 1.4; }
+
+        .combo-selects {
+            margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;
+            background: var(--bg); padding: 10px; border-radius: 8px;
+        }
+        .combo-selects label { font-size: 0.75rem; font-weight: 600; color: var(--primary); }
+        .combo-selects select { width: 100%; padding: 6px 10px; border: 1px solid var(--light-gray); border-radius: 6px; font-size: 0.8rem; background: #fff; outline: none; }
+
+        .product-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bg); }
+        .product-price { font-size: 1.15rem; font-weight: 700; color: var(--accent); }
+        .btn-add { 
+            background-color: var(--accent); color: white; border: none; padding: 8px 16px; 
+            border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem; transition: background 0.2s, transform 0.1s;
+        }
+        .btn-add:hover { background-color: var(--accent-hover); }
+        .btn-add:active { transform: scale(0.96); }
+
+        /* CARRINHO */
+        .cart-box { 
+            background-color: var(--card-bg); border-radius: var(--radius); padding: 24px; 
+            box-shadow: var(--shadow); position: sticky; top: 20px; border: 1px solid rgba(0,0,0,0.03);
+        }
+        .cart-badge { background-color: var(--accent); color: white; font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; margin-left: 8px; }
+        .cart-items { max-height: 220px; overflow-y: auto; margin-bottom: 20px; border-bottom: 1px solid var(--light-gray); padding-right: 5px; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.88rem; }
+        .qty-controls { display: flex; align-items: center; gap: 8px; }
+        .btn-qty { 
+            background-color: var(--light-gray); border: none; width: 26px; height: 26px; 
+            border-radius: 6px; cursor: pointer; font-weight: 700; color: var(--primary); transition: background 0.2s;
+        }
+        .btn-qty:hover { background-color: #e0cfc1; }
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--primary); margin-bottom: 4px; }
+        .form-group input, .form-group select, .form-group textarea { 
+            width: 100%; padding: 10px 12px; border: 1px solid var(--light-gray); border-radius: 8px; font-size: 0.88rem; outline: none; transition: border 0.2s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); }
+
+        /* CAIXA DE PIX */
+        .pix-box {
+            background-color: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 8px;
+            padding: 12px; margin-bottom: 15px; text-align: center;
+        }
+        .pix-key {
+            font-size: 0.85rem; font-weight: 700; color: #1b5e20; background: #fff;
+            padding: 8px; border-radius: 6px; margin: 8px 0; border: 1px dashed #a5d6a7;
+            word-break: break-all;
+        }
+        .btn-copy-pix {
+            background-color: #2e7d32; color: white; border: none; padding: 6px 12px;
+            border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-copy-pix:hover { background-color: #1b5e20; }
+
+        /* CONTAINER DO CARTÃO */
+        #cardPaymentBrick_container {
+            min-height: 250px;
+            margin-bottom: 15px;
+        }
+
+        .summary-row { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px; color: var(--gray); }
+        .summary-total { font-size: 1.15rem; font-weight: 700; color: var(--primary); border-top: 1px dashed var(--light-gray); padding-top: 10px; margin-top: 10px; }
+
+        .btn-submit { 
+            width: 100%; background-color: var(--success); color: white; border: none; 
+            padding: 14px; border-radius: 8px; font-size: 0.95rem; font-weight: 700; 
+            cursor: pointer; margin-top: 15px; transition: opacity 0.2s, background 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-submit:hover:not(:disabled) { background-color: #236327; }
+
+        /* PAINEL DE PEDIDOS (ADMIN) */
+        .admin-panel { 
+            display: none; background: white; padding: 25px; border-radius: var(--radius); 
+            margin: 20px auto; max-width: 1100px; box-shadow: var(--shadow); 
+        }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+        .admin-actions { display: flex; gap: 10px; }
+
+        .btn-excel {
+            background-color: #107c41; color: white; border: none; padding: 8px 14px;
+            border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+            display: flex; align-items: center; gap: 6px; transition: background 0.2s;
+        }
+        .btn-excel:hover { background-color: #0b592e; }
+
+        .btn-clear {
+            background: transparent; color: var(--danger); border: 1px solid var(--danger);
+            padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.2s;
+        }
+        .btn-clear:hover { background-color: var(--danger); color: white; }
+
+        .order-card-admin { 
+            border: 1px solid var(--light-gray); border-left: 5px solid var(--accent); 
+            padding: 15px; margin-bottom: 15px; border-radius: 8px; background: #fff;
+        }
+
+        .order-status { font-weight: 600; padding: 4px 10px; border-radius: 12px; display: inline-block; font-size: 0.75rem; }
+        .status-pendente { background: #ffe0b2; color: #e65100; }
+        .status-separacao { background: #bbdefb; color: #0d47a1; }
+
+        .btn-status { 
+            margin-right: 5px; margin-top: 10px; padding: 6px 12px; border: none; 
+            border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; 
+        }
+
+        @media (max-width: 600px) {
+            header h1 { font-size: 1.5rem; }
+            .btn-admin { position: relative; right: auto; top: auto; margin-top: 10px; }
+            .admin-header { flex-direction: column; align-items: flex-start; }
+            .admin-actions { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🍫 Brownie Gourmet</h1>
+        <p>"Um pedaço de felicidade no seu dia."</p>
+        <button class="btn-admin" onclick="toggleAdmin()">📋 Painel da Loja</button>
+    </header>
+
+    <div class="banner-promo">⚡ PROMOÇÃO: Combo Duplo por apenas R$ 34,00!</div>
+
+    <!-- PAINEL ADMINISTRATIVO -->
+    <div id="adminPanel" class="admin-panel">
+        <div class="admin-header">
+            <h2 class="section-title" style="margin-bottom: 0; flex-grow: 0;">📦 Pedidos Em Andamento</h2>
+            <div class="admin-actions">
+                <button class="btn-excel" onclick="exportToExcel()">📊 Baixar Excel (.xlsx)</button>
+                <button class="btn-clear" onclick="clearOrders()">Limpar Histórico</button>
+            </div>
+        </div>
+        <div id="adminOrdersList">
+            <p style="color: var(--gray);">Nenhum pedido ativo no momento.</p>
+        </div>
+    </div>
+
+    <!-- ÁREA PRINCIPAL DO CLIENTE -->
+    <div class="container" id="clientView">
+        <div>
+            <!-- FILTROS -->
+            <div class="filter-tags">
+                <button class="tag-btn active" onclick="filterProducts('all', this)">Todos</button>
+                <button class="tag-btn" onclick="filterProducts('tradicional', this)">Tradicionais</button>
+                <button class="tag-btn" onclick="filterProducts('especial', this)">Especiais</button>
+                <button class="tag-btn" onclick="filterProducts('combo', this)">Combos</button>
+            </div>
+
+            <div class="products-grid">
+                
+                <div class="product-card" data-category="tradicional">
+                    <img src="https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=600&q=80" alt="Brownie Tradicional" class="product-img">
+                    <div>
+                        <h3>Brownie Tradicional</h3>
+                        <p>Massa molhadinha com puro chocolate meio amargo e casquinha crocante.</p>
+                    </div>
+                    <div class="product-bottom">
+                        <span class="product-price">R$ 18,00</span>
+                        <button class="btn-add" onclick="addToCart('Brownie Tradicional', 18)">Adicionar</button>
+                    </div>
+                </div>
+
+                <div class="product-card" data-category="especial">
+                    <img src="https://images.unsplash.com/photo-1515037893149-de7f840978e2?auto=format&fit=crop&w=600&q=80" alt="Brownie com Nozes" class="product-img">
+                    <div>
+                        <h3>Brownie com Nozes</h3>
+                        <p>Receita artesanal enriquecida com nozes crocantes selecionadas.</p>
+                    </div>
+                    <div class="product-bottom">
+                        <span class="product-price">R$ 18,00</span>
+                        <button class="btn-add" onclick="addToCart('Brownie com Nozes', 18)">Adicionar</button>
+                    </div>
+                </div>
+
+                <div class="product-card" data-category="especial">
+                    <img src="https://images.unsplash.com/photo-1589293119873-1081e741a690?auto=format&fit=crop&w=600&q=80" alt="Brownie com Nutella" class="product-img">
+                    <div>
+                        <h3>Brownie com Nutella</h3>
+                        <p>Com generosa camada e recheio de Nutella® original.</p>
+                    </div>
+                    <div class="product-bottom">
+                        <span class="product-price">R$ 18,00</span>
+                        <button class="btn-add" onclick="addToCart('Brownie com Nutella', 18)">Adicionar</button>
+                    </div>
+                </div>
+
+                <div class="product-card" data-category="especial">
+                    <img src="https://images.unsplash.com/photo-1624353365286-3f8d62daad51?auto=format&fit=crop&w=600&q=80" alt="Caramelo Salgado" class="product-img">
+                    <div>
+                        <h3>Caramelo Salgado</h3>
+                        <p>Combinação do doce do caramelo artesanal com toque de flor de sal.</p>
+                    </div>
+                    <div class="product-bottom">
+                        <span class="product-price">R$ 18,00</span>
+                        <button class="btn-add" onclick="addToCart('Caramelo Salgado', 18)">Adicionar</button>
+                    </div>
+                </div>
+
+                <div class="product-card" data-category="combo" style="border: 2px solid var(--accent);">
+                    <img src="https://images.unsplash.com/photo-1564355808539-22fda35bed7e?auto=format&fit=crop&w=600&q=80" alt="Combo Duplo" class="product-img">
+                    <div>
+                        <h3>🔥 Combo Duplo</h3>
+                        <p>Escolha 2 brownies abaixo para garantir seu desconto especial!</p>
+                        <div class="combo-selects">
+                            <div>
+                                <label for="flavor1">1º Sabor:</label>
+                                <select id="flavor1">
+                                    <option value="Brownie Tradicional">Brownie Tradicional</option>
+                                    <option value="Brownie com Nozes">Brownie com Nozes</option>
+                                    <option value="Brownie com Nutella">Brownie com Nutella</option>
+                                    <option value="Caramelo Salgado">Caramelo Salgado</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="flavor2">2º Sabor:</label>
+                                <select id="flavor2">
+                                    <option value="Brownie Tradicional">Brownie Tradicional</option>
+                                    <option value="Brownie com Nozes" selected>Brownie com Nozes</option>
+                                    <option value="Brownie com Nutella">Brownie com Nutella</option>
+                                    <option value="Caramelo Salgado">Caramelo Salgado</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="product-bottom">
+                        <span class="product-price">R$ 34,00</span>
+                        <button class="btn-add" onclick="addComboToCart()">Adicionar</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- CARRINHO & CHECKOUT -->
+        <div>
+            <div class="cart-box">
+                <h2 class="section-title">
+                    Seu Pedido <span id="cartCount" class="cart-badge">0</span>
+                </h2>
+                <div id="cartItems" class="cart-items">
+                    <p style="text-align:center; color:var(--gray); padding: 20px 0;">Carrinho vazio.</p>
+                </div>
+
+                <form id="orderForm" onsubmit="handleOrderSubmit(event)">
+                    <div class="form-group">
+                        <label for="clientName">Seu Nome *</label>
+                        <input type="text" id="clientName" placeholder="Ex: João Silva" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="clientPhone">Telefone / WhatsApp *</label>
+                        <input type="tel" id="clientPhone" placeholder="(00) 00000-0000" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="deliveryOption">Opção de Entrega / Retirada *</label>
+                        <select id="deliveryOption" onchange="toggleAddressField(); calculateTotals();" required>
+                            <option value="PDV 1 (Corredor Bloco B)">Retirada - PDV 1 (Corredor Bloco B)</option>
+                            <option value="PDV 2 (Pátio de Convivência)">Retirada - PDV 2 (Pátio Externo)</option>
+                            <option value="Delivery">Delivery / Entrega (Taxa R$ 5,00)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="addressGroup" style="display: none;">
+                        <label for="clientAddress">Endereço Completo de Entrega *</label>
+                        <input type="text" id="clientAddress" placeholder="Rua, número, bairro e complemento">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="paymentMethod">Forma de Pagamento *</label>
+                        <select id="paymentMethod" onchange="handlePaymentSelection();" required>
+                            <option value="CartaoCredito">Cartão de Crédito Online (Mercado Pago)</option>
+                            <option value="PixCopiaCola">Pix (Chave Copia e Cola)</option>
+                            <option value="Dinheiro">Dinheiro (Pagar na Retirada/Entrega)</option>
+                        </select>
+                    </div>
+
+                    <!-- BOX DE PIX COPIA E COLA -->
+                    <div id="pixContainer" class="pix-box" style="display: none;">
+                        <p style="font-size: 0.85rem; color: #2e7d32; font-weight: 600;">Chave Pix da Loja:</p>
+                        <div class="pix-key" id="chavePixTexto">62982317500</div>
+                        <button type="button" class="btn-copy-pix" onclick="copyPixKey()">📋 Copiar Chave Pix</button>
+                    </div>
+
+                    <!-- CONTAINER DO MERCADO PAGO (CARTÃO) -->
+                    <div id="cardPaymentBrick_container" style="display: none;"></div>
+
+                    <div class="form-group">
+                        <label for="orderNotes">Observações</label>
+                        <textarea id="orderNotes" rows="2" placeholder="Ex: Troco para R$ 50, retirar nozes..."></textarea>
+                    </div>
+
+                    <div class="summary-row"><span>Subtotal:</span><span id="subtotalVal">R$ 0,00</span></div>
+                    <div class="summary-row"><span>Taxa Entrega:</span><span id="deliveryFeeVal">R$ 0,00</span></div>
+                    <div class="summary-row summary-total"><span>Total:</span><span id="totalVal">R$ 0,00</span></div>
+
+                    <button type="submit" class="btn-submit" id="btnSubmit" disabled style="opacity: 0.5;">
+                        📱 Enviar Pedido via WhatsApp
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SEU_WHATSAPP = "5562982317500"; 
+        const CHAVE_PIX_LOJA = "62982317500"; 
+
+        let cart = [];
+        let orders = JSON.parse(localStorage.getItem('brownie_orders') || '[]');
+        let mpInstance = null;
+        let bricksBuilderInstance = null;
+        let cardPaymentController = null;
+
+        function formatCurrency(value) {
+            return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function addToCart(title, price) {
+            const index = cart.findIndex(i => i.title === title);
+            if (index > -1) cart[index].qty++;
+            else cart.push({ title, price, qty: 1 });
+            updateCartUI();
+        }
+
+        function addComboToCart() {
+            const f1 = document.getElementById('flavor1').value;
+            const f2 = document.getElementById('flavor2').value;
+            const comboTitle = `Combo Duplo (${f1} + ${f2})`;
+            addToCart(comboTitle, 34);
+        }
+
+        function changeQty(index, delta) {
+            cart[index].qty += delta;
+            if (cart[index].qty <= 0) cart.splice(index, 1);
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const container = document.getElementById('cartItems');
+            const btn = document.getElementById('btnSubmit');
+            const badge = document.getElementById('cartCount');
+
+            const totalItems = cart.reduce((acc, item) => acc + item.qty, 0);
+            badge.innerText = totalItems;
+
+            if (cart.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:var(--gray); padding: 20px 0;">Carrinho vazio.</p>';
+                btn.disabled = true;
+                btn.style.opacity = "0.5";
+            } else {
+                let html = '';
+                cart.forEach((item, i) => {
+                    html += `<div class="cart-item">
+                        <div><b>${item.title}</b><br><small style="color:var(--gray);">${formatCurrency(item.price)}</small></div>
+                        <div class="qty-controls">
+                            <button type="button" class="btn-qty" onclick="changeQty(${i}, -1)">-</button>
+                            <span>${item.qty}</span>
+                            <button type="button" class="btn-qty" onclick="changeQty(${i}, 1)">+</button>
+                        </div>
+                    </div>`;
+                });
+                container.innerHTML = html;
+                btn.disabled = false;
+                btn.style.opacity = "1";
+            }
+            calculateTotals();
+        }
+
+        function toggleAddressField() {
+            const deliveryOption = document.getElementById('deliveryOption').value;
+            const addressGroup = document.getElementById('addressGroup');
+            const addressInput = document.getElementById('clientAddress');
+
+            if (deliveryOption.includes('Delivery')) {
+                addressGroup.style.display = 'block';
+                addressInput.setAttribute('required', 'required');
+            } else {
+                addressGroup.style.display = 'none';
+                addressInput.removeAttribute('required');
+            }
+        }
+
+        function calculateTotals() {
+            const opt = document.getElementById('deliveryOption').value;
+            const fee = opt.includes('Delivery') ? 5 : 0;
+            const subtotal = cart.reduce((a, b) => a + (b.price * b.qty), 0);
+            const total = subtotal + fee;
+
+            document.getElementById('subtotalVal').innerText = formatCurrency(subtotal);
+            document.getElementById('deliveryFeeVal').innerText = formatCurrency(fee);
+            document.getElementById('totalVal').innerText = formatCurrency(total);
+
+            return { subtotal, fee, total };
+        }
+
+        async function handlePaymentSelection() {
+            const method = document.getElementById('paymentMethod').value;
+            const pixBox = document.getElementById('pixContainer');
+            const cardBox = document.getElementById('cardPaymentBrick_container');
+
+            if (method === 'PixCopiaCola') {
+                pixBox.style.display = 'block';
+                cardBox.style.display = 'none';
+                if (cardPaymentController) {
+                    await cardPaymentController.unmount();
+                    cardPaymentController = null;
+                }
+            } else if (method === 'CartaoCredito') {
+                pixBox.style.display = 'none';
+                // 1. Torna a div visível ANTES de inicializar o Brick
+                cardBox.style.display = 'block';
+                
+                const { total } = calculateTotals();
+                // Utiliza o valor real do carrinho ou no mínimo 1.00 para carregar a UI
+                const amountToRender = total > 0 ? total : 1.00;
+                await renderCardPaymentBrick(amountToRender);
+            } else {
+                pixBox.style.display = 'none';
+                cardBox.style.display = 'none';
+                if (cardPaymentController) {
+                    await cardPaymentController.unmount();
+                    cardPaymentController = null;
+                }
+            }
+        }
+
+        function copyPixKey() {
+            navigator.clipboard.writeText(CHAVE_PIX_LOJA).then(() => {
+                alert("Chave Pix copiada com sucesso!");
+            }).catch(() => {
+                prompt("Copie sua chave Pix abaixo:", CHAVE_PIX_LOJA);
+            });
+        }
+
+        async function renderCardPaymentBrick(amount) {
+            try {
+                if (!mpInstance) {
+                    mpInstance = new MercadoPago('APP_USR-c761d3a6-1b39-42d3-9434-e3129a4726c4', { locale: 'pt-BR' });
+                    bricksBuilderInstance = mpInstance.bricks();
+                }
+
+                if (cardPaymentController) {
+                    await cardPaymentController.unmount();
+                    cardPaymentController = null;
+                }
+
+                const settings = {
+                    initialization: { amount: amount },
+                    customization: {
+                        visual: { style: { theme: 'default' } },
+                        paymentMethods: {
+                            maxInstallments: 3
+                        }
+                    },
+                    callbacks: {
+                        onReady: () => console.log("Campos de cartão do Mercado Pago carregados."),
+                        onSubmit: (cardFormData) => {
+                            return new Promise((resolve) => {
+                                console.log("Dados do Cartão coletados:", cardFormData);
+                                alert("Cartão validado com sucesso!");
+                                resolve();
+                            });
+                        },
+                        onError: (error) => console.error("Erro no formulário de cartão:", error),
+                    },
+                };
+
+                cardPaymentController = await bricksBuilderInstance.create(
+                    'cardPayment',
+                    'cardPaymentBrick_container',
+                    settings
+                );
+            } catch (e) {
+                console.error("Erro ao renderizar campos de cartão:", e);
+            }
+        }
+
+        function handleOrderSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('clientName').value;
+            const phone = document.getElementById('clientPhone').value;
+            const delivery = document.getElementById('deliveryOption').value;
+            const address = document.getElementById('clientAddress').value;
+            const paymentMethodSelect = document.getElementById('paymentMethod');
+            const paymentText = paymentMethodSelect.options[paymentMethodSelect.selectedIndex].text;
+            const notes = document.getElementById('orderNotes').value;
+            const { total } = calculateTotals();
+
+            const dateNow = new Date();
+            const formattedDate = dateNow.toLocaleDateString('pt-BR') + ' ' + dateNow.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+            const orderObj = {
+                id: Date.now(),
+                date: formattedDate,
+                client: name,
+                phone: phone,
+                delivery: delivery,
+                address: delivery.includes('Delivery') ? address : 'N/A',
+                payment: paymentText,
+                notes: notes,
+                items: [...cart],
+                total: total,
+                status: 'Pendente'
+            };
+
+            orders.unshift(orderObj);
+            localStorage.setItem('brownie_orders', JSON.stringify(orders));
+
+            let msg = `*🍫 NOVO PEDIDO - BROWNIE GOURMET*\n\n`;
+            msg += `👤 *Cliente:* ${name}\n`;
+            msg += `📞 *WhatsApp:* ${phone}\n`;
+            msg += `📍 *Entrega/Retirada:* ${delivery}\n`;
+            if (delivery.includes('Delivery')) msg += `🏠 *Endereço:* ${address}\n`;
+            msg += `💳 *Pagamento:* ${paymentText}\n`;
+            if (notes.trim()) msg += `📝 *Obs:* ${notes}\n`;
+            msg += `\n🛒 *Itens:*\n`;
+            cart.forEach(i => msg += `• ${i.qty}x ${i.title} (${formatCurrency(i.price * i.qty)})\n`);
+            msg += `\n💰 *TOTAL:* ${formatCurrency(total)}`;
+
+            window.open(`https://wa.me/${SEU_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+
+            cart = [];
+            document.getElementById('orderForm').reset();
+            toggleAddressField();
+            handlePaymentSelection();
+            updateCartUI();
+            renderAdminOrders();
+            alert("Pedido enviado com sucesso!");
+        }
+
+        function filterProducts(category, btnElement) {
+            document.querySelectorAll('.tag-btn').forEach(btn => btn.classList.remove('active'));
+            btnElement.classList.add('active');
+
+            document.querySelectorAll('.product-card').forEach(card => {
+                if (category === 'all' || card.dataset.category === category) card.style.display = 'flex';
+                else card.style.display = 'none';
+            });
+        }
+
+        function toggleAdmin() {
+            const panel = document.getElementById('adminPanel');
+            panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+            renderAdminOrders();
+        }
+
+        function renderAdminOrders() {
+            const container = document.getElementById('adminOrdersList');
+            const activeOrders = orders.filter(o => o.status !== 'Concluído');
+
+            if (activeOrders.length === 0) {
+                container.innerHTML = '<p style="color: var(--gray); text-align: center; padding: 20px 0;">Nenhum pedido pendente ou em separação no momento.</p>';
+                return;
+            }
+
+            let html = '';
+            activeOrders.forEach(o => {
+                let statusClass = 'status-pendente';
+                if (o.status === 'Em Separação') statusClass = 'status-separacao';
+
+                html += `<div class="order-card-admin">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <b>#${o.id.toString().slice(-4)} - ${o.client} (${o.phone})</b>
+                        <span class="order-status ${statusClass}">${o.status}</span>
+                    </div>
+                    <p style="font-size:0.8rem; color:var(--gray); margin-top:2px;">📅 ${o.date || ''}</p>
+                    <p style="font-size:0.85rem; margin:6px 0;">📍 ${o.delivery} ${o.address !== 'N/A' ? `- ${o.address}` : ''} | 💳 ${o.payment}</p>
+                    ${o.notes ? `<p style="font-size:0.8rem; color:var(--gray); margin-bottom:6px;">📝 Obs: ${o.notes}</p>` : ''}
+                    <div style="font-size:0.85rem; background:#faf7f2; padding:8px; border-radius:6px; margin:6px 0;">
+                        ${o.items.map(i => `${i.qty}x ${i.title}`).join(', ')}
+                    </div>
+                    <p style="margin-top:5px;"><b>Total: ${formatCurrency(o.total)}</b></p>
+                    <div>
+                        <button class="btn-status" style="background:#bbdefb; color:#0d47a1;" onclick="updateStatus(${o.id}, 'Em Separação')">📦 Em Separação</button>
+                        <button class="btn-status" style="background:#c8e6c9; color:#1b5e20;" onclick="updateStatus(${o.id}, 'Concluído')">✅ Concluir / Entregue</button>
+                    </div>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function updateStatus(id, newStatus) {
+            const idx = orders.findIndex(o => o.id === id);
+            if (idx > -1) {
+                orders[idx].status = newStatus;
+                localStorage.setItem('brownie_orders', JSON.stringify(orders));
+                renderAdminOrders();
+            }
+        }
+
+        function clearOrders() {
+            if (confirm("Tem certeza que deseja apagar todo o histórico de pedidos do sistema?")) {
+                orders = [];
+                localStorage.removeItem('brownie_orders');
+                renderAdminOrders();
+            }
+        }
+
+        function exportToExcel() {
+            if (orders.length === 0) {
+                alert("Nenhum pedido encontrado para exportar.");
+                return;
+            }
+
+            const excelData = orders.map(o => ({
+                "ID Pedido": `#${o.id.toString().slice(-4)}`,
+                "Data/Hora": o.date || "N/I",
+                "Cliente": o.client,
+                "Telefone": o.phone,
+                "Tipo Entrega": o.delivery,
+                "Endereço": o.address || 'N/A',
+                "Forma Pagamento": o.payment,
+                "Itens": o.items.map(i => `${i.qty}x ${i.title}`).join('; '),
+                "Observações": o.notes || '',
+                "Total (R$)": o.total,
+                "Status": o.status
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(excelData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Pedidos");
+
+            worksheet['!cols'] = [
+                { wch: 10 }, { wch: 18 }, { wch: 20 }, { wch: 15 },
+                { wch: 25 }, { wch: 30 }, { wch: 18 }, { wch: 35 },
+                { wch: 25 }, { wch: 12 }, { wch: 12 }
+            ];
+
+            const dateStr = new Date().toISOString().slice(0,10);
+            XLSX.writeFile(workbook, `relatorio_pedidos_brownie_${dateStr}.xlsx`);
+        }
+
+        // Inicializa o estado de pagamento correto ao carregar a página
+        handlePaymentSelection();
+    </script>
+</body>
+</html>
+
+```
